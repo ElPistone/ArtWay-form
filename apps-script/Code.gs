@@ -20,7 +20,7 @@ const CONFIG = {
   // Elle se règle dans Apps Script > Paramètres du projet > Propriétés du script, sous le nom EXPORT_KEY.
   EXPORT_KEY: "",
   // Date de clôture (heure de Paris).
-  DEADLINE: "2026-11-10T23:59:59+01:00",
+  DEADLINE: "2027-03-01T23:59:59+01:00",
   // Nom du dossier Google Drive créé par setup().
   ROOT_FOLDER_NAME: "PSM 25 ans",
   // Limites (doivent correspondre à assets/js/config.js).

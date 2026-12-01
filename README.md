@@ -29,7 +29,7 @@ Les photos du trombinoscope sont fournies par l'établissement : le formulaire n
 
 Règles :
 - une seule réponse par adresse e-mail (vérifiée côté serveur) ;
-- clôture automatique le 10 novembre 2026 à 23 h 59 ;
+- clôture automatique le 1er mars 2027 à 23 h 59 ;
 - anti-spam invisible (champ piège et délai minimal).
 
 ## Structure
