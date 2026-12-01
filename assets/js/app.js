@@ -24,6 +24,7 @@
   let sending = false;
   let sent = false;
   let dirty = false;
+  let photo = null; // photo de profil déjà recadrée (Blob JPEG), ou null
   const RECAP = steps.length - 1;
 
   /* =====================================================================
@@ -297,6 +298,84 @@
   }
 
   /* =====================================================================
+     Photo de profil
+     ===================================================================== */
+
+  const PHOTO_SIZE = 800;          // côté du carré final, en pixels
+  const PHOTO_MAX_SOURCE_MB = 25;  // taille maximale du fichier choisi, avant recadrage
+
+  /** Recadre l'image au centre en carré et la réduit en JPEG (environ 100 à 300 Ko). */
+  function squarePhoto(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        if (!side) return reject(new Error("image vide"));
+        const out = Math.min(PHOTO_SIZE, side);
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = out;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff"; // fond blanc pour les PNG transparents
+        ctx.fillRect(0, 0, out, out);
+        ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, out, out);
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("conversion impossible"))), "image/jpeg", 0.88);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image illisible")); };
+      img.src = url;
+    });
+  }
+
+  function setupPhoto() {
+    const input = $("#photo");
+    const err = $("#photo-err");
+    setupDropzone(input, async (files) => {
+      const f = files[0];
+      if (!f) return;
+      let msg = checkFile(f, VISUAL_TYPES, PHOTO_MAX_SOURCE_MB, "JPG, PNG ou WEBP");
+      let result = null;
+      if (!msg) {
+        try { result = await squarePhoto(f); }
+        catch (_) {
+          // Recadrage impossible : on garde l'original s'il respecte la limite
+          if (f.size <= CFG.MAX_PHOTO_MB * MB) result = f;
+          else msg = `« ${f.name} » n'a pas pu être lue. Essayez avec une autre photo (JPG de moins de ${CFG.MAX_PHOTO_MB} Mo).`;
+        }
+      }
+      err.textContent = msg;
+      if (msg) return;
+      photo = result;
+      renderPhoto();
+      toast("✓ Photo ajoutée");
+    });
+    $("#photo-remove").addEventListener("click", () => {
+      photo = null;
+      renderPhoto();
+      toast("Photo retirée");
+    });
+  }
+
+  function renderPhoto() {
+    const preview = $("#photo-preview");
+    const zone = $("#photo").closest(".dropzone");
+    if (photo) {
+      preview.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = URL.createObjectURL(photo);
+      img.alt = "";
+      preview.appendChild(img);
+    } else {
+      preview.innerHTML = '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>';
+    }
+    preview.classList.toggle("has-photo", !!photo);
+    zone.classList.toggle("has-file", !!photo);
+    $(".dz-text", zone).innerHTML = photo ? "<strong>Changer de photo</strong>" : "<strong>Choisir une photo</strong> ou la glisser ici";
+    $("#photo-remove").hidden = !photo;
+    markDirty();
+  }
+
+  /* =====================================================================
      Projets
      ===================================================================== */
 
@@ -531,7 +610,14 @@
     block("Identité", 0, [
       ["E-mail", val("email")],
       ["Nom", val("nom")],
-      ["Prénom", val("prenom")]
+      ["Prénom", val("prenom")],
+      ["Photo", photo ? (() => {
+        const img = document.createElement("img");
+        img.className = "recap-photo";
+        img.src = URL.createObjectURL(photo);
+        img.alt = "Votre photo de profil";
+        return img;
+      })() : ""]
     ]);
 
     const niveau = $('input[name="niveau"]:checked');
@@ -693,6 +779,7 @@
     const projectNodes = $$(".project", projectsEl);
 
     const uploads = [];
+    if (photo) uploads.push({ file: photo, name: "photo.jpg", kind: "photo", project: -1 });
     projectNodes.forEach((node, i) => {
       if (node._rapport) uploads.push({ file: node._rapport, kind: "rapport", project: i });
       node._visuels.forEach((f) => uploads.push({ file: f, kind: "visuel", project: i }));
@@ -711,15 +798,16 @@
 
       for (let i = 0; i < uploads.length; i++) {
         const u = uploads[i];
-        progress(i + 1, totalSteps, `Envoi des fichiers (${i + 1} sur ${uploads.length}) : ${u.file.name}`);
+        const name = u.name || u.file.name;
+        progress(i + 1, totalSteps, `Envoi des fichiers (${i + 1} sur ${uploads.length}) : ${name}`);
         const res = await api({
           action: "upload", submissionId, email,
           kind: u.kind, project: u.project,
-          name: u.file.name, mimeType: u.file.type,
+          name, mimeType: u.file.type,
           data: await readBase64(u.file)
         });
         if (!res.ok) throw new Error(res.error || "Échec de l'envoi d'un fichier.");
-        u.result = { id: res.id, name: u.file.name };
+        u.result = { id: res.id, name };
       }
 
       progress(totalSteps - 1, totalSteps, "Enregistrement de votre réponse…");
@@ -738,6 +826,7 @@
           portfolio: val("portfolio"),
           poste: val("poste"),
           entreprise: val("entreprise"),
+          photo: (uploads.find((u) => u.kind === "photo") || {}).result || null,
           autorisations: $$('input[name="auth"]:checked').map((c) => c.value),
           projets: projectNodes.map((node, i) => ({
             titre: $(".p-titre", node).value.trim(),
@@ -781,6 +870,7 @@
   checkDeadline();
   buildStepper();
   setupAuths();
+  setupPhoto();
   setupLiveValidation();
   if (!restoreDraft()) addProject();
   goTo(0, 0, false);

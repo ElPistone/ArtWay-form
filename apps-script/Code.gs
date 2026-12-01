@@ -4,7 +4,8 @@
  * Ce script est lié au Google Sheet « PSM 25 ans » (Extensions > Apps Script).
  * - Les réponses sont écrites dans les onglets « Réponses » et « Projets ».
  * - Les fichiers (rapports PDF, visuels) sont rangés dans un dossier Google Drive, un sous-dossier par personne.
- * - Les photos du trombinoscope sont fournies par l'établissement : elles ne sont pas collectées ici.
+ * - La photo de profil est facultative. Elle reste privée sur le Drive tant que la réponse n'est pas publiée :
+ *   elle n'est partagée par lien qu'au moment de l'export, et seulement si « Publier » vaut OUI.
  * - Un e-mail de confirmation est envoyé au répondant, et une notification à l'organisateur.
  * - Les données publiées sont exposées en JSON pour l'application AR (doGet ?action=export&key=…).
  *
@@ -28,16 +29,20 @@ const CONFIG = {
   MAX_VISUALS_PER_PROJECT: 5,
   MAX_REPORT_MB: 20,
   MAX_PROJECTS: 10,
+  MAX_PHOTO_MB: 5,
   // Contact affiché dans l'e-mail de confirmation.
   CONTACT: "mamadou_dian.diaby@edu.univ-fcomte.fr"
 };
 
 const SHEET_REPONSES = "Réponses";
 const SHEET_PROJETS = "Projets";
+const PHOTO_PREFIX = "photo_profil";
+const isPhotoName_ = (n) => String(n).indexOf(PHOTO_PREFIX + ".") === 0;
 const HEADERS_REPONSES = [
   "Date d'envoi", "ID", "E-mail", "Nom", "Prénom", "Promotion", "Niveau",
   "LinkedIn", "Portfolio", "Poste actuel", "Entreprise",
-  "Nb projets", "Autorisations", "Dossier Drive", "Publier (OUI/NON)", "Projets (JSON)"
+  "Nb projets", "Autorisations", "Dossier Drive", "Publier (OUI/NON)", "Projets (JSON)",
+  "Photo" // ajoutée en dernière colonne pour ne pas décaler les réponses déjà reçues
 ];
 const HEADERS_PROJETS = [
   "Date d'envoi", "ID réponse", "Nom", "Prénom", "N°", "Titre", "Type", "Année de réalisation",
@@ -46,6 +51,7 @@ const HEADERS_PROJETS = [
 const REQUIRED_AUTHS = ["image", "exposition", "droits", "conservation", "archives", "rgpd"];
 const MIME = {
   visuel: ["image/jpeg", "image/png", "image/webp"],
+  photo: ["image/jpeg", "image/png", "image/webp"],
   rapport: ["application/pdf"]
 };
 
@@ -109,17 +115,23 @@ function handleUpload_(body) {
   const kind = body.kind;
   if (!MIME[kind] || MIME[kind].indexOf(body.mimeType) === -1) return { ok: false, error: "Type de fichier non accepté." };
 
-  const maxMb = { visuel: CONFIG.MAX_VISUAL_MB, rapport: CONFIG.MAX_REPORT_MB }[kind];
+  const maxMb = { visuel: CONFIG.MAX_VISUAL_MB, rapport: CONFIG.MAX_REPORT_MB, photo: CONFIG.MAX_PHOTO_MB }[kind];
   const bytes = Utilities.base64Decode(String(body.data || ""));
   if (!bytes.length) return { ok: false, error: "Fichier vide." };
   if (bytes.length > maxMb * 1024 * 1024) return { ok: false, error: "Fichier trop volumineux (max " + maxMb + " Mo)." };
 
   const folder = pendingFolder_(id, true);
-  const maxFiles = CONFIG.MAX_PROJECTS * (1 + CONFIG.MAX_VISUALS_PER_PROJECT);
+  const maxFiles = CONFIG.MAX_PROJECTS * (1 + CONFIG.MAX_VISUALS_PER_PROJECT) + 1; // + la photo
   if (countFiles_(folder) >= maxFiles) return { ok: false, error: "Trop de fichiers pour un seul envoi." };
 
-  const prefix = "projet" + (Number(body.project) + 1) + "_" + kind;
-  const name = prefix + "_" + safeName_(body.name);
+  // La photo garde un nom fixe : un nouvel essai d'envoi remplace la précédente.
+  if (kind === "photo") {
+    const old = folder.getFiles();
+    while (old.hasNext()) { const f = old.next(); if (isPhotoName_(f.getName())) f.setTrashed(true); }
+  }
+  const name = kind === "photo"
+    ? PHOTO_PREFIX + "." + body.mimeType.split("/")[1].replace("jpeg", "jpg")
+    : "projet" + (Number(body.project) + 1) + "_" + kind + "_" + safeName_(body.name);
   const file = folder.createFile(Utilities.newBlob(bytes, body.mimeType, name));
   return { ok: true, id: file.getId() };
 }
@@ -135,7 +147,7 @@ function handleSubmit_(body) {
 
   const id = String(body.submissionId || "");
   // Sans aucun fichier joint (projets décrits par un résumé), le dossier n'existe pas encore : on le crée.
-  const hasFiles = d.projets.some((p) => p.rapport || (p.visuels || []).length);
+  const hasFiles = !!d.photo || d.projets.some((p) => p.rapport || (p.visuels || []).length);
   const folder = pendingFolder_(id, !hasFiles);
   if (!folder) return { ok: false, error: "Fichiers introuvables. Merci de recommencer l'envoi." };
 
@@ -149,18 +161,25 @@ function handleSubmit_(body) {
     const ownIds = {};
     const it = folder.getFiles();
     while (it.hasNext()) ownIds[it.next().getId()] = true;
-    const fileIds = [];
+    const photoId = d.photo ? String(d.photo.id || "") : "";
+    const fileIds = photoId ? [photoId] : [];
     d.projets.forEach((p) => {
       if (p.rapport) fileIds.push(p.rapport.id);
       (p.visuels || []).forEach((v) => fileIds.push(v.id));
     });
     if (fileIds.some((fid) => !ownIds[fid])) return { ok: false, error: "Fichier non reconnu. Merci de recommencer l'envoi." };
 
-    // Range le dossier et rend les fichiers lisibles par lien (pour l'application AR)
+    // Range le dossier et rend les fichiers de projets lisibles par lien (pour l'application AR).
+    // La photo reste privée : elle n'est partagée qu'à l'export, si la réponse est publiée.
     folder.setName(safeName_(d.nom.toUpperCase() + " " + d.prenom) + " – " + id.slice(0, 8));
     folder.moveTo(rootFolder_());
     const files = folder.getFiles();
-    while (files.hasNext()) files.next().setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    while (files.hasNext()) {
+      const f = files.next();
+      if (f.getId() === photoId) continue;
+      if (isPhotoName_(f.getName())) { f.setTrashed(true); continue; } // photo d'un essai précédent, non retenue
+      f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    }
 
     const now = new Date();
     const projets = d.projets.map((p, i) => ({
@@ -176,7 +195,8 @@ function handleSubmit_(body) {
       now, id, email, d.nom, d.prenom, d.annee, d.niveau,
       d.linkedin || "", d.portfolio || "", d.poste || "", d.entreprise || "",
       projets.length, d.autorisations.join(", "),
-      folder.getUrl(), "OUI", JSON.stringify(projets)
+      folder.getUrl(), "OUI", JSON.stringify(projets),
+      photoId ? fileUrl_(photoId) : ""
     ].map(cell_));
 
     const shP = ss.getSheetByName(SHEET_PROJETS);
@@ -239,6 +259,7 @@ function sendEmails_(d, projets, folderUrl) {
       body:
         d.prenom + " " + d.nom + " (" + normEmail_(d.email) + ")\n" +
         "Promotion : " + d.annee + " – " + d.niveau + "\n" +
+        "Photo de profil : " + (d.photo ? "oui" : "non") + "\n" +
         "Projets :\n" + titres + "\n\n" +
         "Fichiers : " + folderUrl + "\n" +
         "Tableur : " + SpreadsheetApp.getActiveSpreadsheet().getUrl()
@@ -248,14 +269,22 @@ function sendEmails_(d, projets, folderUrl) {
 
 /* ========================= EXPORT JSON ========================= */
 
-/** Export des réponses dont la colonne « Publier » vaut OUI. L'e-mail n'est jamais exporté. */
+/**
+ * Export des réponses dont la colonne « Publier » vaut OUI. L'e-mail n'est jamais exporté.
+ * Au passage, ajuste le partage des photos : lisibles par lien si publiées, privées sinon.
+ */
 function exportJson_() {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_REPONSES);
   const values = sh.getDataRange().getValues();
   const h = values.shift();
   const col = (name) => h.indexOf(name);
+  const isPublished = (r) => String(r[col("Publier (OUI/NON)")]).trim().toUpperCase() === "OUI";
+  const photoOf = (r) => col("Photo") === -1 ? "" : driveId_(r[col("Photo")]);
+
+  values.forEach((r) => { const pid = photoOf(r); if (pid) syncPhotoSharing_(pid, isPublished(r)); });
+
   const items = values
-    .filter((r) => String(r[col("Publier (OUI/NON)")]).trim().toUpperCase() === "OUI")
+    .filter(isPublished)
     .map((r) => {
       const projets = JSON.parse(r[col("Projets (JSON)")] || "[]");
       return {
@@ -269,6 +298,7 @@ function exportJson_() {
         portfolio: r[col("Portfolio")],
         poste: r[col("Poste actuel")],
         entreprise: r[col("Entreprise")],
+        photo: photoOf(r) ? fileInfo_(photoOf(r)) : null,
         projets: projets.map((p) => ({
           numero: p.numero, titre: p.titre, type: p.type, annee: p.annee,
           resume: p.resume, equipe: p.equipe, lien: p.lien,
@@ -288,6 +318,23 @@ function fileInfo_(id) {
     download: "https://drive.google.com/uc?export=download&id=" + id,
     view: fileUrl_(id)
   };
+}
+
+/** Partage la photo par lien si la réponse est publiée, la remet en privé sinon. */
+function syncPhotoSharing_(id, published) {
+  try {
+    const f = DriveApp.getFileById(id);
+    const shared = f.getSharingAccess() === DriveApp.Access.ANYONE_WITH_LINK;
+    if (published && !shared) f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    if (!published && shared) f.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+  } catch (err) { console.error("Photo " + id + " : " + err); }
+}
+
+/** Extrait l'identifiant d'un fichier Drive depuis son URL (ou renvoie l'identifiant tel quel). */
+function driveId_(v) {
+  const s = String(v || "").trim();
+  const m = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+  return m ? m[1] : (/^[a-zA-Z0-9_-]{10,}$/.test(s) ? s : "");
 }
 
 /* ========================= MAINTENANCE ========================= */

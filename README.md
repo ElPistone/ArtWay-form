@@ -19,13 +19,13 @@ Application AR  ◄── JSON (export protégé par clé) ──┘
 
 Le formulaire se remplit en 5 étapes (bouton « Suivant », indicateur de progression, vérification à chaque étape) :
 
-1. **Identité** : e-mail, nom, prénom.
+1. **Identité** : e-mail, nom, prénom, photo de profil (facultative, recadrée en carré dans le navigateur).
 2. **Parcours** : année de promotion puis niveau (L3, M1, M2), LinkedIn, portfolio, poste et entreprise actuels.
 3. **Projets** : autant que souhaité (10 max). Pour chacun : titre, type, année, rapport PDF (20 Mo max) ou résumé, jusqu'à 5 visuels (5 Mo chacun), co-auteurs et lien.
 4. **Autorisations** : droit à l'image, diffusion des projets, garantie des droits, conservation, réutilisation des archives, consentement RGPD.
 5. **Récapitulatif** : relecture complète, avec un bouton « Modifier » par partie, avant l'envoi.
 
-Les photos du trombinoscope sont fournies par l'établissement : le formulaire ne les demande pas. L'application AR les associe aux réponses grâce au nom, au prénom et à la promotion.
+La photo de profil est facultative. Elle est rangée dans le dossier Drive de la personne (`photo_profil.jpg`) et reste privée : elle n'est partagée par lien qu'au moment de l'export JSON, et seulement si la réponse est publiée. Sans photo, l'application AR peut utiliser celle fournie par l'établissement, en l'associant grâce au nom, au prénom et à la promotion.
 
 Règles :
 - une seule réponse par adresse e-mail (vérifiée côté serveur) ;

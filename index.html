@@ -89,6 +89,22 @@
             <p class="error" id="prenom-err" data-for="prenom" role="alert"></p>
           </div>
         </div>
+
+        <div class="field">
+          <span class="label">Photo de profil <span class="optional">(facultatif)</span></span>
+          <p class="hint" id="photo-hint">Pour le trombinoscope : un portrait de face, bien éclairé. JPG, PNG ou WEBP. Elle sera recadrée en carré. Sans photo, celle fournie par l'établissement pourra être utilisée.</p>
+          <div class="photo-field">
+            <div class="photo-preview" id="photo-preview" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            </div>
+            <label class="dropzone small">
+              <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-hint photo-err">
+              <span class="dz-text"><strong>Choisir une photo</strong> ou la glisser ici</span>
+            </label>
+            <button type="button" class="btn link" id="photo-remove" hidden>Retirer la photo</button>
+          </div>
+          <p class="error" id="photo-err" role="alert"></p>
+        </div>
       </section>
 
       <!-- Étape 2 -->
@@ -169,7 +185,7 @@
           <label class="choice all"><input type="checkbox" id="auth-all"> <span><strong>Tout accepter</strong></span></label>
           <div class="choices">
             <label class="choice"><input type="checkbox" name="auth" value="image">
-              <span>J'autorise l'affichage de mon nom, de ma promotion, de mes informations professionnelles et de ma photo (fournie par l'établissement) dans le trombinoscope de l'application en réalité augmentée (droit à l'image).</span></label>
+              <span>J'autorise l'affichage de mon nom, de ma promotion, de mes informations professionnelles et de ma photo (celle que j'envoie avec ce formulaire ou, à défaut, celle fournie par l'établissement) dans le trombinoscope de l'application en réalité augmentée (droit à l'image).</span></label>
             <label class="choice"><input type="checkbox" name="auth" value="exposition">
               <span>J'autorise la reproduction et la présentation de mes projets (visuels, rendus, extraits du rapport) dans l'exposition virtuelle, à titre gratuit et non commercial.</span></label>
             <label class="choice"><input type="checkbox" name="auth" value="droits">
@@ -192,7 +208,7 @@
             <dt>Organisme</dt><dd data-rgpd="organisme"></dd>
             <dt>Finalité</dt><dd>Constituer le trombinoscope et l'exposition virtuelle de l'application en réalité augmentée des 25 ans du Master PSM.</dd>
             <dt>Base légale</dt><dd>Votre consentement, donné via les cases ci-dessus.</dd>
-            <dt>Données collectées</dt><dd>Identité, e-mail, promotion, liens et situation professionnels, projets et fichiers associés. Les photos du trombinoscope sont fournies par l'établissement.</dd>
+            <dt>Données collectées</dt><dd>Identité, e-mail, promotion, liens et situation professionnels, projets et fichiers associés, photo de profil si vous en envoyez une (à défaut, la photo du trombinoscope est fournie par l'établissement).</dd>
             <dt>Destinataires</dt><dd>L'équipe du projet SAE M1 PSM et l'équipe pédagogique du Master PSM. Les fichiers sont stockés sur Google Drive et Google Sheets. Votre e-mail n'est jamais affiché dans l'application.</dd>
             <dt>Durée de conservation</dt><dd data-rgpd="conservation"></dd>
             <dt>Vos droits</dt><dd>Vous disposez d'un droit d'accès, de rectification, d'effacement, d'opposition et de retrait de votre consentement. Pour les exercer : <span data-rgpd="contact"></span>. Délégué à la protection des données : <span data-rgpd="dpo"></span>. Vous pouvez aussi saisir la CNIL (cnil.fr).</dd>

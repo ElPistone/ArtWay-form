@@ -20,6 +20,8 @@ window.PSM_CONFIG = {
   MAX_VISUALS_PER_PROJECT: 5,
   MAX_REPORT_MB: 20,
   MAX_PROJECTS: 10,
+  // Photo de profil (après recadrage dans le navigateur, elle pèse en général moins de 300 Ko).
+  MAX_PHOTO_MB: 5,
 
   // Informations RGPD affichées en bas du formulaire.
   RGPD: {
