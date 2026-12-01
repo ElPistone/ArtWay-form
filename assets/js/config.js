@@ -8,7 +8,7 @@ window.PSM_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbyVxHMUe8CuXhwDoSgyBh2DYKcVBpOxFV9L0wplJ24kft8Yc8Rw_4I-M4ZT-JsQAZUulA/exec",
 
   // Date et heure de clôture (heure de Paris). Le script Google vérifie aussi cette date.
-  DEADLINE: "2026-11-10T23:59:59+01:00",
+  DEADLINE: "2027-03-01T23:59:59+01:00",
 
   // Premier millésime proposé dans la liste des promotions (création du Master PSM).
   FIRST_YEAR: 2001,
