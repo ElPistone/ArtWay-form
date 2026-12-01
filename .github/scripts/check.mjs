@@ -32,7 +32,7 @@ const gsValue = (name) => {
   const m = gs.match(new RegExp(`${name}:\\s*("?)([^",\\n]+)\\1`));
   return m ? m[2].trim() : undefined;
 };
-for (const k of ["MAX_VISUAL_MB", "MAX_VISUALS_PER_PROJECT", "MAX_REPORT_MB", "MAX_PROJECTS", "DEADLINE"]) {
+for (const k of ["MAX_VISUAL_MB", "MAX_VISUALS_PER_PROJECT", "MAX_REPORT_MB", "MAX_PROJECTS", "MAX_PHOTO_MB", "DEADLINE"]) {
   const front = String(cfg?.[k]);
   const back = gsValue(k);
   if (front !== back) fail(`${k} diffère : config.js = ${front}, Code.gs = ${back}`);
