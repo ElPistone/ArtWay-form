@@ -204,7 +204,9 @@
     annee: (v) => v ? "" : "Choisissez l'année de votre promotion.",
     annee_autre: (v) => val("annee") !== "Autre" || v ? "" : "Précisez l'année de votre promotion.",
     linkedin: (v) => !v || isUrl(v) ? "" : "Le lien doit commencer par https://",
-    portfolio: (v) => !v || isUrl(v) ? "" : "Le lien doit commencer par https://"
+    portfolio: (v) => !v || isUrl(v) ? "" : "Le lien doit commencer par https://",
+    github: (v) => !v || isUrl(v) ? "" : "Le lien doit commencer par https:// (ex. https://github.com/votre-pseudo)",
+    email_pro: (v) => !v || isEmail(v) ? "" : "Cette adresse e-mail ne semble pas valide (ex. prenom.nom@entreprise.com)."
   };
 
   /** Affiche l'état d'un champ : erreur (rouge + message) ou valide (vert + ✓). */
@@ -249,7 +251,7 @@
       ["email", "nom", "prenom"].forEach((id) => { if (checkField(id)) push($("#" + id)); });
     }
     if (i === 1) {
-      ["annee", "annee_autre", "linkedin", "portfolio"].forEach((id) => { if (checkField(id)) push($("#" + id)); });
+      ["annee", "annee_autre", "email_pro", "linkedin", "github", "portfolio"].forEach((id) => { if (checkField(id)) push($("#" + id)); });
       if (val("annee") && !$('input[name="niveau"]:checked')) {
         $('.error[data-for="niveau"]').textContent = "Choisissez votre niveau : Licence, Master 1 ou Master 2.";
         $("#niveau-wrap").classList.add("is-invalid");
@@ -373,6 +375,18 @@
     $(".dz-text", zone).innerHTML = photo ? "<strong>Changer de photo</strong>" : "<strong>Choisir une photo</strong> ou la glisser ici";
     $("#photo-remove").hidden = !photo;
     markDirty();
+  }
+
+  /** Compteur de caractères de la présentation (mis à jour aussi après restauration du brouillon). */
+  function setupPresentation() {
+    const area = $("#presentation");
+    const update = () => {
+      const n = area.value.length;
+      $("#presentation-count").textContent = n;
+      area.closest(".field").querySelector(".counter").classList.toggle("ok", n > 0);
+    };
+    area.addEventListener("input", update);
+    area.addEventListener("presentation:sync", update);
   }
 
   /* =====================================================================
@@ -624,7 +638,12 @@
     block("Parcours", 1, [
       ["Promotion", val("annee") === "Autre" ? val("annee_autre") : val("annee")],
       ["Niveau", niveau ? niveau.value : ""],
+      ["Statut", val("statut")],
+      ["Domaine d'activité", val("domaine")],
+      ["Présentation", val("presentation")],
+      ["E-mail professionnel", val("email_pro")],
       ["LinkedIn", val("linkedin")],
+      ["GitHub", val("github")],
       ["Portfolio", val("portfolio")],
       ["Poste actuel", val("poste")],
       ["Entreprise", val("entreprise")]
@@ -664,7 +683,7 @@
      Brouillon local (textes uniquement)
      ===================================================================== */
 
-  const DRAFT_FIELDS = ["email", "nom", "prenom", "annee", "annee_autre", "linkedin", "portfolio", "poste", "entreprise"];
+  const DRAFT_FIELDS = ["email", "nom", "prenom", "annee", "annee_autre", "statut", "domaine", "presentation", "email_pro", "linkedin", "github", "portfolio", "poste", "entreprise"];
   let draftTimer = null;
 
   function markDirty() {
@@ -693,6 +712,7 @@
     try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (_) { return false; }
     if (!d || !d.fields) return false;
     DRAFT_FIELDS.forEach((id) => { if (d.fields[id]) $("#" + id).value = d.fields[id]; });
+    $("#presentation").dispatchEvent(new Event("presentation:sync"));
     syncYear();
     if (d.niveau) { const r = $(`input[name="niveau"][value="${CSS.escape(d.niveau)}"]`); if (r) r.checked = true; }
     $$('input[name="auth"]').forEach((c) => { c.checked = (d.auths || []).includes(c.value); c.dispatchEvent(new Event("change")); });
@@ -822,7 +842,12 @@
           prenom: val("prenom"),
           annee: val("annee") === "Autre" ? val("annee_autre") : val("annee"),
           niveau: $('input[name="niveau"]:checked').value,
+          statut: val("statut"),
+          domaine: val("domaine"),
+          presentation: val("presentation"),
+          email_pro: val("email_pro").toLowerCase(),
           linkedin: val("linkedin"),
+          github: val("github"),
           portfolio: val("portfolio"),
           poste: val("poste"),
           entreprise: val("entreprise"),
@@ -871,6 +896,7 @@
   buildStepper();
   setupAuths();
   setupPhoto();
+  setupPresentation();
   setupLiveValidation();
   if (!restoreDraft()) addProject();
   goTo(0, 0, false);

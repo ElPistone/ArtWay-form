@@ -142,16 +142,54 @@
 
         <div class="row">
           <div class="field">
-            <label for="linkedin">Profil LinkedIn</label>
+            <label for="statut">Statut</label>
+            <div class="control">
+              <select id="statut" name="statut">
+                <option value="">Choisissez…</option>
+                <option>Étudiant(e)</option>
+                <option>Étudiant(e) en alternance</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="domaine">Domaine d'activité</label>
+            <div class="control"><input type="text" id="domaine" name="domaine" maxlength="80" placeholder="ex. Informatique, communication…"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="presentation">Présentation</label>
+          <p class="hint" id="presentation-hint">Quelques mots pour vous présenter dans le trombinoscope (150 caractères maximum).</p>
+          <div class="control"><textarea id="presentation" name="presentation" rows="2" maxlength="150" aria-describedby="presentation-hint"></textarea></div>
+          <p class="counter"><span id="presentation-count">0</span> / 150</p>
+        </div>
+
+        <div class="field">
+          <label for="email_pro">E-mail professionnel</label>
+          <div class="control"><input type="email" id="email_pro" name="email_pro" autocomplete="work email" aria-describedby="email_pro-hint email_pro-err"></div>
+          <p class="hint" id="email_pro-hint">Contrairement à l'adresse de l'étape 1, celle-ci peut être affichée dans l'application.</p>
+          <p class="error" id="email_pro-err" data-for="email_pro" role="alert"></p>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="linkedin">Adresse LinkedIn</label>
             <div class="control"><input type="url" id="linkedin" name="linkedin" placeholder="https://www.linkedin.com/in/…" aria-describedby="linkedin-err"></div>
             <p class="error" id="linkedin-err" data-for="linkedin" role="alert"></p>
           </div>
           <div class="field">
-            <label for="portfolio">Portfolio ou site personnel</label>
-            <div class="control"><input type="url" id="portfolio" name="portfolio" placeholder="https://…" aria-describedby="portfolio-err"></div>
-            <p class="error" id="portfolio-err" data-for="portfolio" role="alert"></p>
+            <label for="github">Adresse GitHub</label>
+            <div class="control"><input type="url" id="github" name="github" placeholder="https://github.com/…" aria-describedby="github-err"></div>
+            <p class="error" id="github-err" data-for="github" role="alert"></p>
           </div>
         </div>
+
+        <div class="field">
+          <label for="portfolio">Portfolio ou site personnel</label>
+          <div class="control"><input type="url" id="portfolio" name="portfolio" placeholder="https://…" aria-describedby="portfolio-err"></div>
+          <p class="error" id="portfolio-err" data-for="portfolio" role="alert"></p>
+        </div>
+
         <div class="row">
           <div class="field">
             <label for="poste">Intitulé de votre poste actuel</label>
@@ -208,8 +246,8 @@
             <dt>Organisme</dt><dd data-rgpd="organisme"></dd>
             <dt>Finalité</dt><dd>Constituer le trombinoscope et l'exposition virtuelle de l'application en réalité augmentée des 25 ans du Master PSM.</dd>
             <dt>Base légale</dt><dd>Votre consentement, donné via les cases ci-dessus.</dd>
-            <dt>Données collectées</dt><dd>Identité, e-mail, promotion, liens et situation professionnels, projets et fichiers associés, photo de profil si vous en envoyez une (à défaut, la photo du trombinoscope est fournie par l'établissement).</dd>
-            <dt>Destinataires</dt><dd>L'équipe du projet SAE M1 PSM et l'équipe pédagogique du Master PSM. Les fichiers sont stockés sur Google Drive et Google Sheets. Votre e-mail n'est jamais affiché dans l'application.</dd>
+            <dt>Données collectées</dt><dd>Identité, e-mail, promotion, statut, domaine d'activité, courte présentation, e-mail professionnel, liens (LinkedIn, GitHub, portfolio) et situation professionnelle, projets et fichiers associés, photo de profil si vous en envoyez une (à défaut, la photo du trombinoscope est fournie par l'établissement).</dd>
+            <dt>Destinataires</dt><dd>L'équipe du projet SAE M1 PSM et l'équipe pédagogique du Master PSM. Les fichiers sont stockés sur Google Drive et Google Sheets. Votre e-mail personnel n'est jamais affiché dans l'application ; l'e-mail professionnel, s'il est renseigné, peut l'être.</dd>
             <dt>Durée de conservation</dt><dd data-rgpd="conservation"></dd>
             <dt>Vos droits</dt><dd>Vous disposez d'un droit d'accès, de rectification, d'effacement, d'opposition et de retrait de votre consentement. Pour les exercer : <span data-rgpd="contact"></span>. Délégué à la protection des données : <span data-rgpd="dpo"></span>. Vous pouvez aussi saisir la CNIL (cnil.fr).</dd>
           </dl>
