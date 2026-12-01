@@ -18,7 +18,7 @@ Comptez environ 15 minutes. Il vous faut un compte Google (de préférence un co
 2. Google demande des autorisations : **Examiner les autorisations**, choisissez votre compte, puis **Paramètres avancés > Accéder au projet (non sécurisé)** et **Autoriser**. C'est normal pour un script personnel.
 3. Le journal affiche le lien du dossier Drive créé. Les onglets **Réponses** et **Projets** apparaissent dans la feuille.
 
-> **Mise à jour pour la photo de profil** : collez le nouveau `Code.gs`, puis relancez simplement `setup` (sans supprimer les onglets). La colonne « Photo » est ajoutée en dernière colonne de **Réponses**, les réponses déjà reçues ne bougent pas. Publiez ensuite une nouvelle version du déploiement (étape 3).
+> **Mise à jour du script** : collez le nouveau `Code.gs`, puis relancez simplement `setup` (sans supprimer les onglets). Les nouvelles colonnes (« Photo », « Statut », « Domaine d'activité », « Présentation », « E-mail professionnel », « GitHub ») sont ajoutées à la fin de **Réponses** : les réponses déjà reçues ne bougent pas. Publiez ensuite une nouvelle version du déploiement (étape 3).
 
 4. Réglez la clé secrète de l'export JSON : icône **Paramètres du projet** (roue dentée à gauche) > **Propriétés du script** > **Ajouter une propriété**. Nom : `EXPORT_KEY`, valeur : une longue phrase secrète. Ne l'écrivez jamais dans `Code.gs` : ce fichier est public sur GitHub.
 
@@ -63,7 +63,7 @@ Ajoutez vos logos dans `assets/img/` sous les noms `logo-psm.png` et `logo-25ans
 https://script.google.com/macros/s/.../exec?action=export&key=VOTRE_EXPORT_KEY
 ```
 
-Seules les lignes avec **Publier = OUI** sont exportées : mettez `NON` pour masquer une personne (retrait du consentement, contenu à vérifier…). Les adresses e-mail ne sont jamais exportées.
+Seules les lignes avec **Publier = OUI** sont exportées : mettez `NON` pour masquer une personne (retrait du consentement, contenu à vérifier…). Les adresses e-mail personnelles (étape 1) ne sont jamais exportées. L'e-mail professionnel, facultatif, est exporté (`emailPro`), tout comme `statut`, `domaine`, `presentation` et `github`.
 
 Chaque personne exportée a un champ `photo` (`null` si elle n'en a pas envoyé), au même format que les visuels (`id`, `image`, `download`, `view`). Les photos restent privées sur le Drive : chaque export partage par lien celles des réponses publiées et remet en privé celles passées à `NON`.
 

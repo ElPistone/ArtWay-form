@@ -20,7 +20,7 @@ Application AR  ◄── JSON (export protégé par clé) ──┘
 Le formulaire se remplit en 5 étapes (bouton « Suivant », indicateur de progression, vérification à chaque étape) :
 
 1. **Identité** : e-mail, nom, prénom, photo de profil (facultative, recadrée en carré dans le navigateur).
-2. **Parcours** : année de promotion puis niveau (L3, M1, M2), LinkedIn, portfolio, poste et entreprise actuels.
+2. **Parcours** : année de promotion puis niveau (L3, M1, M2). Facultatif : statut (étudiant(e) ou étudiant(e) en alternance), domaine d'activité, présentation (150 caractères), e-mail professionnel, LinkedIn, GitHub, portfolio, poste et entreprise actuels.
 3. **Projets** : autant que souhaité (10 max). Pour chacun : titre, type, année, rapport PDF (20 Mo max) ou résumé, jusqu'à 5 visuels (5 Mo chacun), co-auteurs et lien.
 4. **Autorisations** : droit à l'image, diffusion des projets, garantie des droits, conservation, réutilisation des archives, consentement RGPD.
 5. **Récapitulatif** : relecture complète, avec un bouton « Modifier » par partie, avant l'envoi.

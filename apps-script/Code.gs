@@ -42,8 +42,10 @@ const HEADERS_REPONSES = [
   "Date d'envoi", "ID", "E-mail", "Nom", "Prénom", "Promotion", "Niveau",
   "LinkedIn", "Portfolio", "Poste actuel", "Entreprise",
   "Nb projets", "Autorisations", "Dossier Drive", "Publier (OUI/NON)", "Projets (JSON)",
-  "Photo" // ajoutée en dernière colonne pour ne pas décaler les réponses déjà reçues
+  // Colonnes ajoutées en dernier pour ne pas décaler les réponses déjà reçues
+  "Photo", "Statut", "Domaine d'activité", "Présentation", "E-mail professionnel", "GitHub"
 ];
+const STATUTS = ["Étudiant(e)", "Étudiant(e) en alternance"];
 const HEADERS_PROJETS = [
   "Date d'envoi", "ID réponse", "Nom", "Prénom", "N°", "Titre", "Type", "Année de réalisation",
   "Résumé", "Co-auteurs", "Lien", "Rapport PDF", "Visuels"
@@ -196,7 +198,8 @@ function handleSubmit_(body) {
       d.linkedin || "", d.portfolio || "", d.poste || "", d.entreprise || "",
       projets.length, d.autorisations.join(", "),
       folder.getUrl(), "OUI", JSON.stringify(projets),
-      photoId ? fileUrl_(photoId) : ""
+      photoId ? fileUrl_(photoId) : "",
+      d.statut || "", d.domaine || "", d.presentation || "", normEmail_(d.email_pro), d.github || ""
     ].map(cell_));
 
     const shP = ss.getSheetByName(SHEET_PROJETS);
@@ -219,6 +222,10 @@ function validateSubmission_(d) {
   if (!req(d.nom) || !req(d.prenom)) return "Nom et prénom obligatoires.";
   if (!req(d.annee)) return "Année de promotion obligatoire.";
   if (["L3 PSM", "M1 PSM", "M2 PSM"].indexOf(d.niveau) === -1) return "Niveau invalide.";
+  if (d.statut && STATUTS.indexOf(d.statut) === -1) return "Statut invalide.";
+  if (String(d.domaine || "").length > 80) return "Domaine d'activité trop long (80 caractères maximum).";
+  if (String(d.presentation || "").length > 150) return "Présentation trop longue (150 caractères maximum).";
+  if (d.email_pro && !isEmail_(normEmail_(d.email_pro))) return "E-mail professionnel invalide.";
   if (!Array.isArray(d.projets) || d.projets.length < 1) return "Au moins un projet est obligatoire.";
   if (d.projets.length > CONFIG.MAX_PROJECTS) return "Trop de projets.";
   for (const p of d.projets) {
@@ -279,6 +286,7 @@ function exportJson_() {
   const h = values.shift();
   const col = (name) => h.indexOf(name);
   const isPublished = (r) => String(r[col("Publier (OUI/NON)")]).trim().toUpperCase() === "OUI";
+  const cellOf = (r, name) => col(name) === -1 ? "" : r[col(name)]; // colonnes absentes des anciennes feuilles
   const photoOf = (r) => col("Photo") === -1 ? "" : driveId_(r[col("Photo")]);
 
   values.forEach((r) => { const pid = photoOf(r); if (pid) syncPhotoSharing_(pid, isPublished(r)); });
@@ -294,7 +302,12 @@ function exportJson_() {
         prenom: r[col("Prénom")],
         promotion: r[col("Promotion")],
         niveau: r[col("Niveau")],
+        statut: cellOf(r, "Statut"),
+        domaine: cellOf(r, "Domaine d'activité"),
+        presentation: cellOf(r, "Présentation"),
+        emailPro: cellOf(r, "E-mail professionnel"),
         linkedin: r[col("LinkedIn")],
+        github: cellOf(r, "GitHub"),
         portfolio: r[col("Portfolio")],
         poste: r[col("Poste actuel")],
         entreprise: r[col("Entreprise")],
